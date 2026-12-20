@@ -1,31 +1,33 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Map from 'react-map-gl/mapbox';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import Map from "react-map-gl/mapbox";
+import "mapbox-gl/dist/mapbox-gl.css";
+import { FiMapPin, FiCalendar, FiClock, FiCheck, FiSearch } from "react-icons/fi";
 
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Toaster } from '@/components/ui/sonner';
-import { toast } from 'sonner';
+} from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Toaster } from "@/components/ui/sonner";
+import { toast } from "sonner";
 
-import useFetchStationAndLine from '@/hooks/useFetchStationandLines';
-import { MetroStation } from '@/types/metrostation';
-import { MetroLine } from '@/types/metroline';
-import { useMetroGraph } from '@/hooks/useMetroGraph';
-import MetroRouteHighlighter from '@/components/shared/RouteHighlighter';
-import { useUser } from '@clerk/nextjs';
-import { findShortestRoute } from '@/lib/graph/findShortestRoute';
+import useFetchStationAndLine from "@/hooks/useFetchStationandLines";
+import { MetroStation } from "@/types/metrostation";
+import { MetroLine } from "@/types/metroline";
+import { useMetroGraph } from "@/hooks/useMetroGraph";
+import MetroRouteHighlighter from "@/components/shared/RouteHighlighter";
+import AppNavbar from "@/components/shared/AppNavbar";
+import { useUser } from "@clerk/nextjs";
+import { findShortestRoute } from "@/lib/graph/findShortestRoute";
 
 const MetroMapContent = () => {
   const { user } = useUser();
@@ -34,12 +36,12 @@ const MetroMapContent = () => {
   const [, setLines] = useState<MetroLine[]>([]);
   const [startStation, setStartStation] = useState<MetroStation | null>(null);
   const [endStation, setEndStation] = useState<MetroStation | null>(null);
-  const [selectedDay, setSelectedDay] = useState('1');
-  const [preferredTime, setPreferredTime] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedDay, setSelectedDay] = useState("1");
+  const [preferredTime, setPreferredTime] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const [isStartPopoverOpen, setIsStartPopoverOpen] = useState(false);
   const [isEndPopoverOpen, setIsEndPopoverOpen] = useState(false);
-  const [searchMode, setSearchMode] = useState<'start' | 'end'>('start');
+  const [searchMode, setSearchMode] = useState<"start" | "end">("start");
 
   const router = useRouter();
 
@@ -58,13 +60,13 @@ const MetroMapContent = () => {
   const handleSelectStart = (station: MetroStation) => {
     setStartStation(station);
     setIsStartPopoverOpen(false);
-    setSearchTerm('');
+    setSearchTerm("");
   };
 
   const handleSelectEnd = (station: MetroStation) => {
     setEndStation(station);
     setIsEndPopoverOpen(false);
-    setSearchTerm('');
+    setSearchTerm("");
   };
 
   const shortestPathIds = useMemo(() => {
@@ -76,8 +78,8 @@ const MetroMapContent = () => {
 
   const handleSaveRoute = async () => {
     if (!startStation || !endStation) {
-      toast.error('Please select both a start and an end station.', {
-        description: 'Incomplete Route',
+      toast.error("Please select both a start and an end station.", {
+        description: "Incomplete Route",
       });
       return;
     }
@@ -90,68 +92,102 @@ const MetroMapContent = () => {
       calculated_station_ids_path: shortestPathIds,
     };
 
-    await fetch(`/api/routeSaver/${user?.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+    const res = await fetch(`/api/routeSaver/${user?.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(finalData),
     });
 
-    toast.success('Route Saved (Demo)', {
-      description: `Saving route from ${startStation.name} to ${endStation.name}.`,
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || "Failed to save route");
+    }
+
+    toast.success("Route Saved", {
+      description: `Saved route from ${startStation.name} to ${endStation.name}.`,
     });
-    router.push('/dashboard');
+    router.push("/dashboard");
   };
 
   return (
     <>
-      <div className="absolute top-4 left-4 z-10 p-4 bg-white rounded-lg shadow-lg max-w-sm">
-        <h2 className="text-xl font-bold mb-4 text-gray-800">
-          Set Your Daily Route
-        </h2>
+      <div className="metro-panel absolute top-4 left-4 right-4 z-20 overflow-hidden rounded-3xl p-5 sm:right-auto sm:w-[360px]">
+        <div className="absolute inset-x-0 top-0 h-[3px] metro-line-accent" />
+
+        <div className="mb-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-400">
+            Route Planner
+          </p>
+          <h2 className="mt-1 text-xl font-extrabold text-slate-50">
+            Set Your Daily Route
+          </h2>
+        </div>
 
         <div className="space-y-4">
           {/* Start Station */}
           <div>
-            <Label>Start Station</Label>
+            <Label className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-slate-300">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-amber-400/30" />
+              Start Station
+            </Label>
             <Popover open={isStartPopoverOpen} onOpenChange={setIsStartPopoverOpen}>
               <PopoverTrigger asChild>
-                <Input
-                  placeholder="Select a starting station..."
-                  value={startStation?.name || ''}
-                  readOnly
-                  className="mt-1 cursor-pointer"
-                  style={{
-                    backgroundColor: startStation ? '#e0f7fa' : '#f0f4f8',
-                  }}
-                  onClick={() => {
-                    setSearchMode('start');
-                    setIsStartPopoverOpen(true);
-                  }}
-                />
-              </PopoverTrigger>
-              {searchMode === 'start' && isStartPopoverOpen && (
-                <PopoverContent className="p-0 max-h-48 overflow-y-auto">
+                <div className="relative">
+                  <FiMapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-400" />
                   <Input
-                    placeholder="Search for a station..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="p-2 border-b"
+                    placeholder="Select a starting station..."
+                    value={startStation?.name || ""}
+                    readOnly
+                    className={`h-11 cursor-pointer rounded-xl pl-10 text-sm text-slate-50 placeholder:text-slate-500 transition-colors ${
+                      startStation
+                        ? "border-amber-400/45 bg-amber-500/10"
+                        : "border-slate-400/20 bg-[#0b1120]/85 hover:border-slate-400/40"
+                    }`}
+                    onClick={() => {
+                      setSearchMode("start");
+                      setIsStartPopoverOpen(true);
+                    }}
                   />
-                  {filteredStations.length > 0 ? (
-                    filteredStations.map((station) => (
-                      <div
-                        key={station.id}
-                        className="p-2 cursor-pointer hover:bg-gray-100"
-                        onClick={() => handleSelectStart(station)}
-                      >
-                        {station.name}
-                      </div>
-                    ))
-                  ) : (
-                    <p className="p-2 text-sm text-gray-500">
-                      No stations found.
-                    </p>
-                  )}
+                </div>
+              </PopoverTrigger>
+              {searchMode === "start" && isStartPopoverOpen && (
+                <PopoverContent
+                  align="start"
+                  className="w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-2xl border-slate-400/20 bg-[#111a2e] p-0 shadow-2xl"
+                >
+                  <div className="relative border-b border-slate-400/15 p-2">
+                    <FiSearch className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                    <Input
+                      placeholder="Search for a station..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="h-9 rounded-lg border-slate-400/15 bg-[#0b1120] pl-9 text-sm text-slate-100 placeholder:text-slate-500"
+                    />
+                  </div>
+                  <div className="custom-scrollbar max-h-52 overflow-y-auto p-1">
+                    {filteredStations.length > 0 ? (
+                      filteredStations.map((station) => (
+                        <div
+                          key={station.id}
+                          role="button"
+                          tabIndex={0}
+                          className="cursor-pointer rounded-lg px-3 py-2 text-sm text-slate-200 transition-colors hover:bg-amber-500/15 hover:text-amber-200"
+                          onClick={() => handleSelectStart(station)}
+                          onKeyDown={(e) =>
+                            e.key === "Enter" && handleSelectStart(station)
+                          }
+                        >
+                          {station.name}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="px-3 py-4 text-center text-xs text-slate-400">
+                        {searchTerm.length > 0
+                          ? "No stations found."
+                          : "Type a station name to search."}
+                      </p>
+                    )}
+                  </div>
                 </PopoverContent>
               )}
             </Popover>
@@ -159,60 +195,85 @@ const MetroMapContent = () => {
 
           {/* End Station */}
           <div>
-            <Label>End Station</Label>
+            <Label className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-slate-300">
+              <span className="h-2.5 w-2.5 rounded-full bg-blue-500 ring-2 ring-blue-500/30" />
+              End Station
+            </Label>
             <Popover open={isEndPopoverOpen} onOpenChange={setIsEndPopoverOpen}>
               <PopoverTrigger asChild>
-                <Input
-                  placeholder="Select an ending station..."
-                  value={endStation?.name || ''}
-                  readOnly
-                  className="mt-1 cursor-pointer"
-                  style={{
-                    backgroundColor: endStation ? '#ffebee' : '#f0f4f8',
-                  }}
-                  onClick={() => {
-                    setSearchMode('end');
-                    setIsEndPopoverOpen(true);
-                  }}
-                />
-              </PopoverTrigger>
-              {searchMode === 'end' && isEndPopoverOpen && (
-                <PopoverContent className="p-0 max-h-48 overflow-y-auto">
+                <div className="relative">
+                  <FiMapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-blue-400" />
                   <Input
-                    placeholder="Search for a station..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="p-2 border-b"
+                    placeholder="Select an ending station..."
+                    value={endStation?.name || ""}
+                    readOnly
+                    className={`h-11 cursor-pointer rounded-xl pl-10 text-sm text-slate-50 placeholder:text-slate-500 transition-colors ${
+                      endStation
+                        ? "border-blue-400/45 bg-blue-500/10"
+                        : "border-slate-400/20 bg-[#0b1120]/85 hover:border-slate-400/40"
+                    }`}
+                    onClick={() => {
+                      setSearchMode("end");
+                      setIsEndPopoverOpen(true);
+                    }}
                   />
-                  {filteredStations.length > 0 ? (
-                    filteredStations.map((station) => (
-                      <div
-                        key={station.id}
-                        className="p-2 cursor-pointer hover:bg-gray-100"
-                        onClick={() => handleSelectEnd(station)}
-                      >
-                        {station.name}
-                      </div>
-                    ))
-                  ) : (
-                    <p className="p-2 text-sm text-gray-500">
-                      No stations found.
-                    </p>
-                  )}
+                </div>
+              </PopoverTrigger>
+              {searchMode === "end" && isEndPopoverOpen && (
+                <PopoverContent
+                  align="start"
+                  className="w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-2xl border-slate-400/20 bg-[#111a2e] p-0 shadow-2xl"
+                >
+                  <div className="relative border-b border-slate-400/15 p-2">
+                    <FiSearch className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                    <Input
+                      placeholder="Search for a station..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="h-9 rounded-lg border-slate-400/15 bg-[#0b1120] pl-9 text-sm text-slate-100 placeholder:text-slate-500"
+                    />
+                  </div>
+                  <div className="custom-scrollbar max-h-52 overflow-y-auto p-1">
+                    {filteredStations.length > 0 ? (
+                      filteredStations.map((station) => (
+                        <div
+                          key={station.id}
+                          role="button"
+                          tabIndex={0}
+                          className="cursor-pointer rounded-lg px-3 py-2 text-sm text-slate-200 transition-colors hover:bg-blue-500/15 hover:text-blue-200"
+                          onClick={() => handleSelectEnd(station)}
+                          onKeyDown={(e) =>
+                            e.key === "Enter" && handleSelectEnd(station)
+                          }
+                        >
+                          {station.name}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="px-3 py-4 text-center text-xs text-slate-400">
+                        {searchTerm.length > 0
+                          ? "No stations found."
+                          : "Type a station name to search."}
+                      </p>
+                    )}
+                  </div>
                 </PopoverContent>
               )}
             </Popover>
           </div>
 
           {/* Day & Time */}
-          <div className="flex space-x-2">
-            <div className="w-1/2">
-              <Label>Day of Week</Label>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+                <FiCalendar className="h-3.5 w-3.5 text-slate-400" />
+                Day
+              </Label>
               <Select onValueChange={setSelectedDay} value={selectedDay}>
-                <SelectTrigger className="mt-1">
+                <SelectTrigger className="h-11 w-full rounded-xl border-slate-400/20 bg-[#0b1120]/85 text-sm text-slate-100">
                   <SelectValue placeholder="Day" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="border-slate-400/20 bg-[#111a2e] text-slate-100">
                   <SelectItem value="1">Monday</SelectItem>
                   <SelectItem value="2">Tuesday</SelectItem>
                   <SelectItem value="3">Wednesday</SelectItem>
@@ -223,13 +284,16 @@ const MetroMapContent = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="w-1/2">
-              <Label>Preferred Time</Label>
+            <div>
+              <Label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+                <FiClock className="h-3.5 w-3.5 text-slate-400" />
+                Time
+              </Label>
               <Input
                 type="time"
                 value={preferredTime}
                 onChange={(e) => setPreferredTime(e.target.value)}
-                className="mt-1"
+                className="h-11 rounded-xl border-slate-400/20 bg-[#0b1120]/85 text-sm text-slate-100"
               />
             </div>
           </div>
@@ -239,15 +303,15 @@ const MetroMapContent = () => {
           onClick={async () => {
             try {
               await handleSaveRoute();
-              router.push('/dashboard');
             } catch (error) {
-              console.error('Failed to save route:', error);
-              toast.error('Could not save your route. Please try again.');
+              console.error("Failed to save route:", error);
+              toast.error("Could not save your route. Please try again.");
             }
           }}
-          className="mt-5 w-full bg-gray-600 hover:bg-gray-700 text-white"
+          className="mt-5 h-11 w-full rounded-xl metro-cta-gradient text-sm font-bold text-[#0b1120] shadow-lg shadow-amber-500/20 hover:brightness-110"
         >
-          Confirm Your Metro Stations Route
+          <FiCheck className="h-4 w-4" />
+          Confirm Metro Route
         </Button>
       </div>
 
@@ -269,27 +333,35 @@ export default function SetRoutePage() {
 
   if (!process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <p className="text-red-500 font-bold">
-          Error: Mapbox token not configured in .env.local.
-        </p>
+      <div className="flex min-h-screen flex-col metro-ambient-bg text-slate-50">
+        <AppNavbar />
+        <div className="flex flex-1 items-center justify-center p-6">
+          <div className="metro-panel rounded-3xl p-8 text-center">
+            <p className="font-semibold text-red-400">
+              Error: Mapbox token not configured in .env.local.
+            </p>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="relative h-screen w-full">
-      <Toaster />
-      <Map
-        longitude={position.lng}
-        latitude={position.lat}
-        zoom={11}
-        mapStyle="mapbox://styles/mapbox/streets-v12"
-        mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN}
-        style={{ width: '100%', height: '100%' }}
-      >
-        <MetroMapContent />
-      </Map>
+    <div className="flex h-screen flex-col overflow-hidden bg-[#0b1120]">
+      <Toaster position="top-center" richColors />
+      <AppNavbar />
+      <div className="relative min-h-0 flex-1 w-full">
+        <Map
+          longitude={position.lng}
+          latitude={position.lat}
+          zoom={11}
+          mapStyle="mapbox://styles/mapbox/dark-v11"
+          mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN}
+          style={{ width: "100%", height: "100%" }}
+        >
+          <MetroMapContent />
+        </Map>
+      </div>
     </div>
   );
 }

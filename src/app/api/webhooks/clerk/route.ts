@@ -95,17 +95,17 @@ export async function POST(req: Request) {
       const name = `${first_name || ''} ${last_name || ''}`.trim() || username || 'User';
 
       try {
+          const existing = await prisma.user.findUnique({
+              where: { id: id },
+              select: { profile_picture_url: true },
+          });
           await prisma.user.update({
               where: { id: id },
               data: {
                   email: email,
                   name: name,
-                  profile_picture_url: image_url || null,
-                  // bio: public_metadata?.bio as string || null,
-                  // interests: public_metadata?.interests as string[] || [],
-                  // occupation: public_metadata?.occupation as string || null,
-                  // birth_date: public_metadata?.birth_date ? new Date(public_metadata.birth_date as string) : null,
-                  // gender: public_metadata?.gender as string || null,
+                  // Preserve custom uploaded/set avatars instead of overwriting with Clerk's image
+                  ...(existing?.profile_picture_url ? {} : { profile_picture_url: image_url || null }),
                   updated_at: new Date(),
               },
           });

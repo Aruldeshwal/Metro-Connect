@@ -2,23 +2,26 @@
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
+import { TrainFront } from "lucide-react";
 
 export default function PurpleCard() {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
     >
-      <Card className="bg-[#111111] border border-purple-600/30 shadow-lg shadow-purple-900/40 rounded-2xl p-4 w-80 hover:shadow-purple-700/50 transition-all">
+      <Card className="w-80 rounded-2xl border border-slate-400/15 bg-[#111a2e]/90 p-4 shadow-xl shadow-black/40 transition-all hover:border-amber-400/40">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-purple-400">
-            Metro Insights 🚇
+          <CardTitle className="flex items-center gap-2 text-lg font-bold text-amber-400">
+            <TrainFront className="h-5 w-5" />
+            Metro Insights
           </CardTitle>
         </CardHeader>
-        <CardContent className="text-gray-300 text-sm leading-relaxed">
-          Plan your route, connect with fellow commuters, and explore smarter 
-          ways to travel. <span className="text-purple-400">Line-A-Link</span> 
+        <CardContent className="text-sm leading-relaxed text-slate-300">
+          Plan your route, connect with fellow commuters, and explore smarter
+          ways to travel.{" "}
+          <span className="font-semibold text-amber-400">Line-A-Link</span>{" "}
           makes your metro ride social.
         </CardContent>
       </Card>

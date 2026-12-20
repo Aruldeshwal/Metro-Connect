@@ -18,6 +18,9 @@ export function useSmartReplies({
   const [error, setError] = useState<string | null>(null);
 
   const fetchSmartReplies = useCallback(async () => {
+    if (!currentUserId || !targetUserId || !conversationId) {
+      return;
+    }
     setIsLoading(true);
     setError(null);
     try {

@@ -1,50 +1,40 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
-import { NextResponse } from 'next/server';
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
-/*
 const isPublicRoute = createRouteMatcher([
-  '/',
-  '/about',
-  '/api/webhook(.*)',
-  '/contact',
-  '/privacy',
-  '/conditions',
+  "/",
+  "/about",
+  "/contact",
+  "/privacy",
+  "/conditions",
+  "/login(.*)",
+  "/signup(.*)",
+  "/api/webhooks(.*)",
+  "/api/contact",
 ]);
 
-const isSignUpRoute = createRouteMatcher([
-  '/details',
-  '/set-route',
-  '/signup(.*)',
-]);
+const isAuthPage = createRouteMatcher(["/login(.*)", "/signup(.*)"]);
 
-const isLoginRoute = createRouteMatcher([
-  '/login(.*)',
-]);
-*/
+const isApiRoute = createRouteMatcher(["/api/(.*)"]);
 
 export default clerkMiddleware(async (auth, req) => {
   const { userId } = await auth();
 
-/*
- if (
-  !isPublicRoute(req) &&
-  !isSignUpRoute(req) &&
-  !userId
-) {
-    const redirectUrl = new URL('/signup', req.nextUrl.origin);
-    return NextResponse.redirect(redirectUrl);
+  // Signed-in users visiting /login or /signup go straight to /dashboard
+  if (userId && isAuthPage(req)) {
+    return NextResponse.redirect(new URL("/dashboard", req.nextUrl.origin));
   }
 
-  if ((isSignUpRoute(req) || isLoginRoute(req)) && userId) {
-    const redirectUrl = new URL('/dashboard', req.nextUrl.origin);
-    return NextResponse.redirect(redirectUrl);
-  }*/
-
+  if (!isPublicRoute(req) && !userId) {
+    if (isApiRoute(req)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const loginUrl = new URL("/login", req.nextUrl.origin);
+    loginUrl.searchParams.set("redirect_url", req.nextUrl.pathname);
+    return NextResponse.redirect(loginUrl);
+  }
 });
 
 export const config = {
-  matcher: [
-    '/((?!.+\\.[\\w]+$|_next).*)',
-    '/(api|trpc)(.*)',
-  ],
+  matcher: ["/((?!.+\\.[\\w]+$|_next).*)", "/(api|trpc)(.*)"],
 };

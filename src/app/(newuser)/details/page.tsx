@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { motion } from "framer-motion";
-import { FiUser, FiBriefcase, FiLink } from "react-icons/fi";
+import { FiUser, FiBriefcase, FiLink, FiArrowRight, FiCheck } from "react-icons/fi";
+import Image from "next/image";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -29,47 +30,11 @@ type FormData = {
   socialMediaLink: string;
 };
 
-
-const VerticalConnectorBar = ({ currentStep }: { currentStep: number }) => {
-  // Step 1 → 0%, Step 2 → 50%, Step 3 → 100%
-  const progress = Math.min(Math.max((currentStep - 1) / 2, 0), 1);
-
-  return (
-    <div className="pointer-events-none absolute bottom-28 left-1/2 top-28 hidden w-8 -translate-x-1/2 lg:block">
-      {/* Base Line */}
-      <div className="absolute bottom-0 left-1/2 top-0 w-2 -translate-x-1/2 rounded-full bg-slate-700/50" />
-
-      {/* Progress Fill */}
-      <motion.div
-        className="absolute bottom-0 left-1/2 top-0 w-2 origin-top -translate-x-1/2 rounded-full bg-teal-400 shadow-[0_0_18px_rgba(45,212,191,0.45)]"
-        initial={{ scaleY: 0 }}
-        animate={{ scaleY: progress }}
-        transition={{ duration: 0.8, ease: "easeInOut" }}
-      />
-      {[0, 0.5, 1].map((stepProgress) => (
-        <div
-          key={stepProgress}
-          className={`absolute left-1/2 h-4 w-4 rounded-full border-2 ${
-            progress >= stepProgress
-              ? "border-teal-300 bg-teal-400 shadow-[0_0_14px_3px_rgba(45,212,191,0.55)]"
-              : "border-slate-600 bg-slate-800"
-          }`}
-          style={{
-            top: `${stepProgress * 100}%`,
-            transform: "translate(-50%, -50%)",
-          }}
-        />
-      ))}
-      <motion.div
-        className="absolute left-1/2 h-5 w-5 rounded-full bg-teal-300 shadow-[0_0_16px_5px_rgba(45,212,191,0.65)]"
-        animate={{ top: `${progress * 100}%` }}
-        transition={{ duration: 0.8, ease: "easeInOut" }}
-        style={{ transform: "translate(-50%, -50%)" }}
-      />
-    </div>
-  );
-};
-
+const stepMeta = [
+  { id: 1, label: "Identity", icon: FiUser },
+  { id: 2, label: "About You", icon: FiBriefcase },
+  { id: 3, label: "Connectivity", icon: FiLink },
+];
 
 interface UserDetailsFormProps {
   initialName: string;
@@ -93,8 +58,6 @@ function UserDetailsForm({ initialName, userId }: UserDetailsFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-
-
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -107,238 +70,371 @@ function UserDetailsForm({ initialName, userId }: UserDetailsFormProps) {
   };
 
   const handleFinalSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-  e.preventDefault();
+    e.preventDefault();
+    setError(null);
 
-  setError(null);
-
-  if (!formData.name.trim() || !formData.gender) {
-    setError(
-      "Please ensure all required fields (Display Name and Gender) are filled out before submitting."
-    );
-    return;
-  }
-
-  setIsLoading(true);
-
-  try {
-    const finalData = {
-      name: formData.name,
-      bio: formData.bio || null,
-      interests: formData.interests
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-      social_media_link: formData.socialMediaLink || null,
-      occupation: formData.occupation || null,
-      birth_date: formData.birthDate
-        ? new Date(formData.birthDate).toISOString()
-        : null,
-      gender: formData.gender,
-    };
-
-    const response = await fetch(`/api/users/${userId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(finalData),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || "Failed to update profile.");
+    if (!formData.name.trim() || !formData.gender) {
+      setError(
+        "Please ensure all required fields (Display Name and Gender) are filled out before submitting."
+      );
+      return;
     }
 
-    router.push("/set-route");
-  } catch (err: unknown) {
-    if (err instanceof Error) {
-      setError(err.message);
-    } else {
-      setError("An unexpected error occurred.");
+    setIsLoading(true);
+
+    try {
+      const finalData = {
+        name: formData.name,
+        bio: formData.bio || null,
+        interests: formData.interests
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        social_media_link: formData.socialMediaLink || null,
+        occupation: formData.occupation || null,
+        birth_date: formData.birthDate
+          ? new Date(formData.birthDate).toISOString()
+          : null,
+        gender: formData.gender,
+      };
+
+      const response = await fetch(`/api/users/${userId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(finalData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to update profile.");
+      }
+
+      router.push("/set-route");
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("An unexpected error occurred.");
+      }
+    } finally {
+      setIsLoading(false);
     }
-  } finally {
-    setIsLoading(false);
-  }
-};
+  };
+
+  const goToStep = (step: number, selector: string) => {
+    setCurrentStep(step);
+    document.querySelector(selector)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   return (
-    <div className="flex flex-col items-center justify-start min-h-screen w-screen bg-[#0d0d0d] p-10 lg:p-20"> 
-      <div className="w-full max-w-7xl"> 
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="pb-12"
-        >
-          <form onSubmit={handleFinalSubmit}>
-            
-            <h2 className="text-6xl lg:text-8xl font-extrabold text-white mb-16 text-center border-b border-teal-500/30 pb-8">
-              Complete Your Profile
-            </h2>
-            
-            {/* Fields Container: GRID LAYOUT FOR ZIG-ZAG - RELATIVE FOR PROGRESS BAR */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-20 relative">
+    <div className="relative min-h-screen w-full overflow-x-hidden metro-ambient-bg px-4 py-10 sm:px-6 lg:px-8">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 metro-grid-bg opacity-45" />
 
-                {/* 🌟 VERTICAL CONNECTOR BAR (Progress Visualizer) 🌟 */}
-                <VerticalConnectorBar currentStep={currentStep} />
-            
-                {/* 1. IDENTITY - TOP LEFT (col 1, row 1) */}
-                {/* JUSTIFY-END to push the card to the right side of the left column (next to the bar) */}
-                <div className="col-span-1 row-start-1 flex justify-end z-10 mt-20">
-                  <div className="max-w-xl w-full p-10 bg-slate-800/70 rounded-xl shadow-2xl">
-                    <h3 className="text-4xl text-slate-300 flex items-center mb-8 mt-4">
-                      <FiUser className="w-10 h-10 mr-5 text-slate-400" /> Your Identity
-                    </h3>
-                    {/* ... (Identity Card Content) ... */}
-                    <div className="mt-8 pt-6 border-t border-slate-700">
-                      {/* ... (Input fields) ... */}
-                      <div className="mb-8">
-                        <Label htmlFor="name" className="text-xl text-gray-400 block mb-2">
-                          Display Name <span className="text-slate-400">*</span>
-                        </Label>
-                        <Input
-                          id="name"
-                          type="text"
-                          value={formData.name}
-                          onChange={handleChange}
-                          required
-                          className="bg-slate-700/80 border-slate-500/50 focus:ring-2 focus:ring-slate-400 text-white text-xl p-4 w-full"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="bio" className="text-xl text-slate-400 block mb-2">
-                          Your Bio (Optional)
-                        </Label>
-                        <Textarea
-                          id="bio"
-                          value={formData.bio}
-                          onChange={handleChange}
-                          placeholder="A short, engaging description about yourself..."
-                          rows={5}
-                          className="bg-slate-700/80 border-slate-500/50 focus:ring-2 focus:ring-slate-400 text-white text-xl p-4 w-full resize-none"
-                        />
-                      </div>
-                      <div className="mt-8 pt-6 border-t border-slate-700">
-                        <a href="#personal" 
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setCurrentStep(2);
-                            document.querySelector("#personal")?.scrollIntoView({ behavior: "smooth" });
-                          }}
-                          className="w-full block text-center py-3 bg-slate-500 hover:bg-slate-600 text-white font-semibold rounded-lg transition duration-200 text-xl"
-                        >
-                          Next
-                        </a>
-                      </div>
+      <div className="relative z-10 mx-auto max-w-3xl">
+        {/* Top brand header */}
+        <div className="mb-10 flex flex-col items-center text-center">
+          <div className="mb-5 flex items-center gap-2.5">
+            <div className="relative h-9 w-9 overflow-hidden rounded-xl border border-slate-400/20 bg-[#111a2e]">
+              <Image
+                src="/images/logo/Line-A-Link.png"
+                alt="Line-A-Link"
+                fill
+                sizes="36px"
+                className="object-cover"
+              />
+            </div>
+            <span className="text-lg font-extrabold text-slate-50">
+              Line<span className="text-amber-400">-A-</span>Link
+            </span>
+          </div>
+
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-50 sm:text-5xl">
+            Complete Your Profile
+          </h1>
+          <p className="mt-3 max-w-xl text-sm text-slate-400 sm:text-base">
+            Three quick stops so fellow commuters can get to know you and our AI
+            can suggest better icebreakers.
+          </p>
+
+          {/* Metro-style horizontal stop progress indicator */}
+          <div className="mt-8 flex w-full max-w-md items-center justify-between">
+            {stepMeta.map((step, index) => {
+              const Icon = step.icon;
+              const isActive = currentStep === step.id;
+              const isCompleted = currentStep > step.id;
+              return (
+                <React.Fragment key={step.id}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      goToStep(
+                        step.id,
+                        step.id === 1
+                          ? "#identity"
+                          : step.id === 2
+                          ? "#personal"
+                          : "#connectivity"
+                      )
+                    }
+                    className="flex flex-col items-center gap-2 group"
+                  >
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all duration-300 ${
+                        isCompleted
+                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
+                          : isActive
+                          ? "border-amber-400 bg-amber-500 text-[#0b1120] shadow-lg shadow-amber-500/25"
+                          : "border-slate-600 bg-[#111a2e] text-slate-400 group-hover:border-slate-400"
+                      }`}
+                    >
+                      {isCompleted ? <FiCheck className="h-5 w-5" /> : <Icon className="h-4 w-4" />}
                     </div>
-                  </div>
-                </div>
-
-                {/* *** NEW FILLER ELEMENT ***
-                  This placeholder pushes the "Personal" card down, creating the staggered effect.
-                  It needs to be in the Top Right slot (col 2, row 1).
-                */}
-                <div className="hidden lg:block col-span-1 row-start-1 justify-start">
-                    {/* Placeholder content to take up vertical space, adjust height (h-full/h-96) as needed for spacing */}
-                    <div className="h-96 w-full" /> 
-                </div>
-
-                
-                {/* 2. PERSONAL & PROFESSIONAL - MIDDLE RIGHT (col 2, row 2) */}
-                <div id="personal" className="col-span-1 mt-32 row-start-2 col-start-2 flex justify-end z-10">
-                  <div className="max-w-xl w-full p-10 bg-slate-800/70 rounded-xl shadow-2xl">
-                    <h3 className="text-4xl text-cyan-400 flex items-center mb-8 mt-4">
-                      <FiBriefcase className="w-10 h-10 mr-5 text-cyan-500" /> Personal & Professional
-                    </h3>
-                    <div className="mt-8 pt-6 border-t border-slate-700">
-                      <div className="grid grid-cols-1 gap-8">
-                        <div className="col-span-1">
-                          <Label htmlFor="occupation" className="text-xl text-gray-200 block mb-2">Occupation (Optional)</Label>
-                          <Input id="occupation" type="text" value={formData.occupation} onChange={handleChange} placeholder="Engineer, Artist, Writer" className="bg-slate-700/80 border-cyan-500/50 focus:ring-2 focus:ring-cyan-400 text-white text-xl p-4 w-full"/>
-                        </div>
-                        <div className="col-span-1">
-                          <Label htmlFor="birthDate" className="text-xl text-gray-200 block mb-2">Birth Date (Optional)</Label>
-                          <Input id="birthDate" type="date" value={formData.birthDate} onChange={handleChange} className="bg-slate-700/80 border-cyan-500/50 focus:ring-2 focus:ring-cyan-400 text-white text-xl p-4 w-full"/>
-                        </div>
-                        <div className="col-span-1">
-                          <Label htmlFor="gender" className="text-xl text-gray-200 block mb-2">Gender <span className="text-cyan-400">*</span></Label>
-                          <Select onValueChange={handleGenderChange} value={formData.gender} required>
-                            <SelectTrigger className="w-full bg-slate-700/80 border-cyan-500/50 focus:ring-2 focus:ring-cyan-400 text-white text-xl h-auto p-4"><SelectValue placeholder="Select..." /></SelectTrigger>
-                            <SelectContent className="bg-gray-900 border-cyan-500/30 text-white text-xl">
-                              <SelectItem value="Male">Male</SelectItem>
-                              <SelectItem value="Female">Female</SelectItem>
-                              <SelectItem value="Non-binary">Non-binary</SelectItem>
-                              <SelectItem value="Prefer not to say">Prefer not to say</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      <div className="mt-8 pt-6 border-t border-slate-700">
-                        <a href="#connectivity" 
-                          onClick={(e) => {
-                            e.preventDefault(); // stop anchor jump
-                            setCurrentStep(3)
-                            document.querySelector("#connectivity")?.scrollIntoView({ behavior: "smooth" }
-                          );}}
-                          className="w-full block text-center py-3 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold rounded-lg transition duration-200 text-xl"
-                        >
-                          Next
-                        </a>
-                      </div>
+                    <span
+                      className={`text-xs font-semibold ${
+                        isActive ? "text-amber-400" : isCompleted ? "text-emerald-300" : "text-slate-400"
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                  </button>
+                  {index < stepMeta.length - 1 && (
+                    <div className="relative -mt-6 h-0.5 flex-1 mx-2 overflow-hidden rounded-full bg-slate-700/80">
+                      <motion.div
+                        className="h-full origin-left metro-line-accent"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: currentStep > step.id ? 1 : 0 }}
+                        transition={{ duration: 0.45, ease: "easeOut" }}
+                      />
                     </div>
-                  </div>
-                </div>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
 
-                
-                {/* 3. CONNECTIVITY - BOTTOM LEFT (col 1, row 3) */}
-                {/* JUSTIFY-END to push the card to the right side of the left column (next to the bar) */}
-                <div className="col-span-1 row-start-3 mt-20 flex justify-start z-10" id="connectivity">
-                  <div className="max-w-xl w-full p-10 bg-slate-800/70 rounded-xl shadow-2xl">
-                    <h3 className="text-4xl text-amber-400 flex items-center mb-8 mt-4">
-                      <FiLink className="w-10 h-10 mr-5 text-amber-500" /> Connectivity
-                    </h3>
-                    {/* ... (Connectivity Card Content) ... */}
-                    <div className="mt-8 pt-6 border-t border-slate-700">
-                      <div className="mb-8">
-                        <Label htmlFor="interests" className="text-xl text-gray-200 block mb-2">Interests (comma-separated, Optional)</Label>
-                        <Input id="interests" type="text" value={formData.interests} onChange={handleChange} placeholder="e.g., hiking, coding, jazz music" className="bg-slate-700/80 border-amber-500/50 focus:ring-2 focus:ring-amber-400 text-white text-xl p-4 w-full"/>
-                      </div>
-                      <div className="mb-8">
-                        <Label htmlFor="socialMediaLink" className="text-xl text-gray-200 block mb-2">Social Media Link (Optional)</Label>
-                        <Input id="socialMediaLink" type="url" value={formData.socialMediaLink} onChange={handleChange} placeholder="https://linkedin.com/in/yourprofile" className="bg-slate-700/80 border-amber-500/50 focus:ring-2 focus:ring-amber-400 text-white text-xl p-4 w-full"/>
-                      </div>
-                    </div>
-                    
-                    {/* === SUBMIT SECTION (Inside Card 3) === */}
-                    <div className="mt-8 pt-6 border-t border-slate-700">
-                      
-                      {/* Error Message */}
-                      {error && (
-                        <p className="text-red-500 text-xl mb-6 text-center">{error}</p>
-                      )}
+        {/* Form Cards */}
+        <form onSubmit={handleFinalSubmit} className="space-y-6 pb-16">
+          {/* Step 1: Identity */}
+          <motion.section
+            id="identity"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="metro-panel relative overflow-hidden rounded-3xl p-6 sm:p-8"
+          >
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-red-500/80" />
+            <div className="mb-6 flex items-center gap-3.5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/12 text-red-400 ring-1 ring-inset ring-red-500/25">
+                <FiUser className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-slate-50">Your Identity</h2>
+                <p className="text-xs text-slate-400">Stop 1 of 3 — How others see you</p>
+              </div>
+            </div>
 
-                      {/* Submit Button */}
-                      <div className="flex justify-center">
-                        <Button
-                          type="submit"
-                          disabled={isLoading}
-                          className="bg-purple-600 hover:bg-purple-700 text-white font-bold w-full px-16 py-6 transition-transform duration-300 ease-out transform hover:scale-[1.03] text-xl"
-                        >
-                          {isLoading ? "Saving Profile..." : "Complete Profile"}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                
-                {/* Filler for the bottom-right slot to balance the grid visually */}
-                <div className="hidden lg:block col-span-1 row-start-3 justify-start"></div>
-                
-            </div> 
-          </form>
-        </motion.div>
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="name" className="text-sm font-medium text-slate-300">
+                  Display Name <span className="text-amber-400">*</span>
+                </Label>
+                <Input
+                  id="name"
+                  type="text"
+                  value={formData.name}
+                  onChange={handleChange}
+                  required
+                  placeholder="Your name"
+                  className="h-12 rounded-xl border-slate-400/20 bg-[#0b1120]/80 px-4 text-slate-50 placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="bio" className="text-sm font-medium text-slate-300">
+                  Short Bio <span className="text-slate-500">(Optional)</span>
+                </Label>
+                <Textarea
+                  id="bio"
+                  value={formData.bio}
+                  onChange={handleChange}
+                  placeholder="Share a quick intro — favorite playlist, morning coffee order, or what makes your commute better..."
+                  rows={4}
+                  className="resize-none rounded-xl border-slate-400/20 bg-[#0b1120]/80 p-4 text-slate-50 placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
+                />
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  type="button"
+                  onClick={() => goToStep(2, "#personal")}
+                  variant="secondary"
+                  className="h-11 rounded-xl px-6 font-semibold"
+                >
+                  Next Stop
+                  <FiArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </motion.section>
+
+          {/* Step 2: Personal & Professional */}
+          <motion.section
+            id="personal"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.08 }}
+            className="metro-panel relative overflow-hidden rounded-3xl p-6 sm:p-8"
+          >
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-amber-400/90" />
+            <div className="mb-6 flex items-center gap-3.5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/12 text-amber-400 ring-1 ring-inset ring-amber-500/25">
+                <FiBriefcase className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-slate-50">
+                  Personal &amp; Professional
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Stop 2 of 3 — A little context for better matches
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="occupation" className="text-sm font-medium text-slate-300">
+                  Occupation <span className="text-slate-500">(Optional)</span>
+                </Label>
+                <Input
+                  id="occupation"
+                  type="text"
+                  value={formData.occupation}
+                  onChange={handleChange}
+                  placeholder="Engineer, Designer, Student, Writer..."
+                  className="h-12 rounded-xl border-slate-400/20 bg-[#0b1120]/80 px-4 text-slate-50 placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="birthDate" className="text-sm font-medium text-slate-300">
+                  Birth Date <span className="text-slate-500">(Optional)</span>
+                </Label>
+                <Input
+                  id="birthDate"
+                  type="date"
+                  value={formData.birthDate}
+                  onChange={handleChange}
+                  className="h-12 rounded-xl border-slate-400/20 bg-[#0b1120]/80 px-4 text-slate-50 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="gender" className="text-sm font-medium text-slate-300">
+                  Gender <span className="text-amber-400">*</span>
+                </Label>
+                <Select onValueChange={handleGenderChange} value={formData.gender} required>
+                  <SelectTrigger
+                    id="gender"
+                    className="h-12 w-full rounded-xl border-slate-400/20 bg-[#0b1120]/80 px-4 text-slate-50 focus:border-amber-400 focus:ring-amber-400/30"
+                  >
+                    <SelectValue placeholder="Select gender..." />
+                  </SelectTrigger>
+                  <SelectContent className="border-slate-400/20 bg-[#111a2e] text-slate-100">
+                    <SelectItem value="Male">Male</SelectItem>
+                    <SelectItem value="Female">Female</SelectItem>
+                    <SelectItem value="Non-binary">Non-binary</SelectItem>
+                    <SelectItem value="Prefer not to say">Prefer not to say</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <Button
+                type="button"
+                onClick={() => goToStep(3, "#connectivity")}
+                variant="secondary"
+                className="h-11 rounded-xl px-6 font-semibold"
+              >
+                Next Stop
+                <FiArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </motion.section>
+
+          {/* Step 3: Connectivity */}
+          <motion.section
+            id="connectivity"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.16 }}
+            className="metro-panel relative overflow-hidden rounded-3xl p-6 sm:p-8"
+          >
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-blue-500/90" />
+            <div className="mb-6 flex items-center gap-3.5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/12 text-blue-400 ring-1 ring-inset ring-blue-500/25">
+                <FiLink className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-slate-50">Connectivity</h2>
+                <p className="text-xs text-slate-400">
+                  Stop 3 of 3 — Interests &amp; social links
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="interests" className="text-sm font-medium text-slate-300">
+                  Interests <span className="text-slate-500">(Comma-separated, optional)</span>
+                </Label>
+                <Input
+                  id="interests"
+                  type="text"
+                  value={formData.interests}
+                  onChange={handleChange}
+                  placeholder="e.g., hiking, coding, jazz music, coffee"
+                  className="h-12 rounded-xl border-slate-400/20 bg-[#0b1120]/80 px-4 text-slate-50 placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="socialMediaLink" className="text-sm font-medium text-slate-300">
+                  Social Media Link <span className="text-slate-500">(Optional)</span>
+                </Label>
+                <Input
+                  id="socialMediaLink"
+                  type="url"
+                  value={formData.socialMediaLink}
+                  onChange={handleChange}
+                  placeholder="https://linkedin.com/in/yourprofile"
+                  className="h-12 rounded-xl border-slate-400/20 bg-[#0b1120]/80 px-4 text-slate-50 placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
+                />
+              </div>
+            </div>
+
+            {error && (
+              <div className="mt-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+                {error}
+              </div>
+            )}
+
+            <div className="mt-8 border-t border-slate-400/10 pt-6">
+              <Button
+                type="submit"
+                disabled={isLoading}
+                className="h-13 w-full rounded-xl metro-cta-gradient text-base font-bold text-[#0b1120] shadow-lg shadow-amber-500/20 transition-all hover:brightness-110 active:scale-[0.99]"
+              >
+                {isLoading ? "Saving Profile..." : "Complete Profile & Set Route"}
+                {!isLoading && <FiArrowRight className="h-5 w-5" />}
+              </Button>
+            </div>
+          </motion.section>
+        </form>
       </div>
     </div>
   );
-
 }
 
 export default function UserDetailsFormPage() {
@@ -346,16 +442,19 @@ export default function UserDetailsFormPage() {
 
   if (!isLoaded) {
     return (
-      <div className="flex justify-center items-center h-screen w-screen bg-[#0d0d0d]">
-        <p className="text-gray-400">Loading...</p>
+      <div className="flex min-h-screen w-full items-center justify-center metro-ambient-bg">
+        <div className="flex flex-col items-center gap-3 text-slate-400">
+          <div className="h-9 w-9 animate-spin rounded-full border-3 border-amber-400/25 border-t-amber-400" />
+          <p className="text-sm font-medium">Loading...</p>
+        </div>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="flex justify-center items-center h-screen w-screen bg-[#0d0d0d]">
-        <p className="text-gray-400">Please sign in to continue.</p>
+      <div className="flex min-h-screen w-full items-center justify-center metro-ambient-bg">
+        <p className="text-slate-300">Please sign in to continue.</p>
       </div>
     );
   }
