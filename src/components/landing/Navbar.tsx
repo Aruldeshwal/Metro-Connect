@@ -11,39 +11,31 @@ const Navbar = () => {
 
   useEffect(() => {
     const handleScroll = () => {
-      // Become solid after scrolling 50px (you can tweak this)
-      if (window.scrollY > 50) {
-        setIsSolid(true);
-      } else {
-        setIsSolid(false);
-      }
+      setIsSolid(window.scrollY > 32);
     };
-
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   return (
-    <motion.div
-  className="fixed top-0 z-20 w-screen h-fit flex justify-between items-center px-8 py-3"
-  animate={{
-    backgroundColor: isSolid ? "rgba(0,0,0,0.95)" : "rgba(0,0,0,0.0)",
-    backdropFilter: isSolid ? "blur(12px)" : "blur(0px)",
-    boxShadow: isSolid
-      ? "0 2px 10px rgba(0,0,0,0.4)"
-      : "0 0 0 rgba(0,0,0,0)",
-  }}
-  transition={{ duration: 0.4, ease: "easeOut" }}
->
-  <Logo />
-  
-  <div className="flex-1 flex justify-center">
-    <NavLinks />
-  </div>
-  
-  <ButtonSignupLogin />
-</motion.div>
+    <motion.header
+      className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-300 ${
+        isSolid
+          ? "border-b border-slate-400/15 bg-[#0b1120]/85 backdrop-blur-xl shadow-lg shadow-black/25"
+          : "border-b border-transparent bg-transparent"
+      }`}
+    >
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+        <Logo />
 
+        <div className="hidden md:flex flex-1 justify-center">
+          <NavLinks />
+        </div>
+
+        <ButtonSignupLogin />
+      </div>
+    </motion.header>
   );
 };
 

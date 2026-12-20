@@ -1,130 +1,117 @@
-'use client';
+"use client";
 
-import { motion, useInView, Variants } from 'framer-motion';
-import { useRef } from 'react';
-import { FiShare2, FiUser, FiMessageSquare, FiCpu } from 'react-icons/fi';
+import { motion, useInView, Variants } from "framer-motion";
+import { useRef } from "react";
+import { FiShare2, FiUser, FiMessageSquare, FiCpu } from "react-icons/fi";
 
 const features = [
   {
-    icon: <FiShare2 className="h-7 w-7" />,
-    title: 'Real-Time Route Matching',
+    icon: <FiShare2 className="h-6 w-6" />,
+    accent: "bg-amber-500/10 text-amber-400 ring-amber-500/25",
+    hoverBorder: "hover:border-amber-400/40",
+    title: "Real-Time Route Matching",
     description:
-      'Our intelligent algorithm constantly scans routes, instantly linking you with commuters traveling along your exact line for maximum efficiency.',
+      "Smart graph overlap scans shared stations and commute schedules to connect you with riders traveling your exact line.",
   },
   {
-    icon: <FiUser className="h-7 w-7" />,
-    title: 'Set up a profile',
+    icon: <FiUser className="h-6 w-6" />,
+    accent: "bg-blue-500/10 text-blue-400 ring-blue-500/25",
+    hoverBorder: "hover:border-blue-400/40",
+    title: "Commuter Identity",
     description:
-      'Create your unique travel identity. Customize your profile with your commuting preferences and a bit about yourself to help others connect with the real you.',
+      "Build a friendly profile with your interests, occupation, and vibe so fellow riders know who they're connecting with.",
   },
   {
-    icon: <FiMessageSquare className="h-7 w-7" />,
-    title: 'Secure In-App Chat',
+    icon: <FiMessageSquare className="h-6 w-6" />,
+    accent: "bg-emerald-500/10 text-emerald-400 ring-emerald-500/25",
+    hoverBorder: "hover:border-emerald-400/40",
+    title: "Live In-App Chat",
     description:
-      'Coordinate with ease using our end-to-end encrypted chat. Discuss pickup points and share updates without ever leaving the app.',
+      "Coordinate which coach to board or say hello right inside our real-time messaging space without sharing personal numbers.",
   },
   {
-    icon: <FiCpu className="h-7 w-7" />,
-    title: 'AI Icebreakers',
+    icon: <FiCpu className="h-6 w-6" />,
+    accent: "bg-orange-500/10 text-orange-400 ring-orange-500/25",
+    hoverBorder: "hover:border-orange-400/40",
+    title: "AI Icebreakers & Replies",
     description:
-      'Break the silence effortlessly. Our AI generates personalized conversation starters, making it easy and comfortable to connect with your new travel partners.',
+      "Never stare at a blank chat box. Get tailored openers and smart replies inspired by your shared route and interests.",
   },
 ];
 
 const Features = () => {
   const titleRef = useRef(null);
-  const firstPairRef = useRef(null);
-  const secondPairRef = useRef(null);
+  const gridRef = useRef(null);
 
-  const titleInView = useInView(titleRef, { once: true, margin: '-100px' });
-  const firstPairInView = useInView(firstPairRef, { once: true, margin: '-100px' });
-  const secondPairInView = useInView(secondPairRef, { once: true, margin: '-100px' });
+  const titleInView = useInView(titleRef, { once: true, margin: "-80px" });
+  const gridInView = useInView(gridRef, { once: true, margin: "-80px" });
 
   const containerVariants: Variants = {
     hidden: {},
     visible: {
-      transition: { staggerChildren: 0.15 },
+      transition: { staggerChildren: 0.12 },
     },
   };
 
   const cardVariants: Variants = {
-    hidden: { opacity: 0, scale: 0.9, rotateZ: -5 },
+    hidden: { opacity: 0, y: 24 },
     visible: {
       opacity: 1,
-      scale: 1,
-      rotateZ: 0,
-      transition: { duration: 0.5, ease: 'easeOut' },
+      y: 0,
+      transition: { duration: 0.45, ease: "easeOut" },
     },
   };
 
   return (
-    <section className="py-20 sm:py-28">
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
-
-        {/* 🟣 Title Section */}
+    <section className="py-24 sm:py-32">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <motion.div
           ref={titleRef}
           initial={{ opacity: 0, y: 20 }}
           animate={titleInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
+          transition={{ duration: 0.5 }}
           className="text-center"
         >
-          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-slate-400/20 bg-[#111a2e]/80 px-4 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">
+            Built For Daily Riders
+          </span>
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-50 sm:text-4xl lg:text-5xl">
             Core Features
           </h2>
-          <p className="mt-4 max-w-2xl mx-auto text-lg leading-8 text-gray-400">
-            Everything you need for a seamless and connected journey.
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
+            Everything you need to turn a long metro ride into the best part of your day.
           </p>
         </motion.div>
 
-        {/* 🟢 First Pair of Cards */}
         <motion.div
-          ref={firstPairRef}
+          ref={gridRef}
           variants={containerVariants}
           initial="hidden"
-          animate={firstPairInView ? 'visible' : 'hidden'}
-          className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-8"
+          animate={gridInView ? "visible" : "hidden"}
+          className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8"
         >
-          {features.slice(0, 2).map((feature, index) => (
+          {features.map((feature, index) => (
             <motion.div
               key={index}
               variants={cardVariants}
-              className="group relative flex flex-col items-center text-center p-8 bg-gray-900/50 rounded-2xl border border-white/10 transition-colors duration-300 hover:border-purple-500/50"
+              className={`group flex flex-col gap-5 rounded-2xl border border-slate-400/15 bg-[#111a2e]/80 p-8 backdrop-blur-md transition-all duration-300 hover:bg-[#152038] sm:flex-row sm:items-start ${feature.hoverBorder}`}
             >
-              <div className="relative inline-flex items-center justify-center h-16 w-16 rounded-xl bg-purple-600/20 text-purple-300 mb-6 ring-1 ring-inset ring-purple-600/30">
-                <div className="absolute -inset-2 rounded-xl bg-purple-500/20 blur-lg opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                <div className="relative">{feature.icon}</div>
+              <div
+                className={`inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset transition-transform duration-300 group-hover:scale-105 ${feature.accent}`}
+              >
+                {feature.icon}
               </div>
-              <h3 className="text-xl font-semibold text-white">{feature.title}</h3>
-              <p className="mt-2 text-base text-gray-400">{feature.description}</p>
+              <div>
+                <h3 className="text-xl font-bold text-slate-50">
+                  {feature.title}
+                </h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-slate-400 sm:text-base">
+                  {feature.description}
+                </p>
+              </div>
             </motion.div>
           ))}
         </motion.div>
-
-        {/* 🟡 Second Pair of Cards */}
-        <motion.div
-          ref={secondPairRef}
-          variants={containerVariants}
-          initial="hidden"
-          animate={secondPairInView ? 'visible' : 'hidden'}
-          className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-8"
-        >
-          {features.slice(2).map((feature, index) => (
-            <motion.div
-              key={index + 2}
-              variants={cardVariants}
-              className="group relative flex flex-col items-center text-center p-8 bg-gray-900/50 rounded-2xl border border-white/10 transition-colors duration-300 hover:border-purple-500/50"
-            >
-              <div className="relative inline-flex items-center justify-center h-16 w-16 rounded-xl bg-purple-600/20 text-purple-300 mb-6 ring-1 ring-inset ring-purple-600/30">
-                <div className="absolute -inset-2 rounded-xl bg-purple-500/20 blur-lg opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                <div className="relative">{feature.icon}</div>
-              </div>
-              <h3 className="text-xl font-semibold text-white">{feature.title}</h3>
-              <p className="mt-2 text-base text-gray-400">{feature.description}</p>
-            </motion.div>
-          ))}
-        </motion.div>
-
       </div>
     </section>
   );

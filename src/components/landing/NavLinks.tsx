@@ -1,40 +1,30 @@
-'use client';
+"use client";
 
-import { motion } from 'framer-motion';
-import Link from 'next/link';
+import Link from "next/link";
 
 const links = [
-  { name: 'About', href: '#about' },
-  { name: 'Features', href: '#features' },
-  { name: 'Testimonials', href: '#testimonials' },
-  { name: 'Contact', href: '#contact' },
+  { name: "How It Works", href: "#about" },
+  { name: "Features", href: "#features" },
+  { name: "Stories", href: "#testimonials" },
+  { name: "Contact", href: "#contact" },
 ];
 
 const NavLinks = () => {
   return (
-    <nav className="w-fit py-4 pt-8 shadow-lg">
-      <ul className="flex justify-center space-x-10">
-        {links.map((link, index) => (
-          <motion.li
-            key={index}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-            className="relative group"
-          >
+    <nav
+      aria-label="Primary navigation"
+      className="rounded-full border border-slate-400/15 bg-[#111a2e]/70 px-2 py-1.5 backdrop-blur-md"
+    >
+      <ul className="flex items-center gap-1">
+        {links.map((link) => (
+          <li key={link.name}>
             <Link
               href={link.href}
-              className="text-gray-300 font-medium tracking-wide transition-colors duration-300 group-hover:text-purple-400"
+              className="block rounded-full px-4 py-1.5 text-sm font-medium text-slate-300 transition-all duration-200 hover:bg-white/5 hover:text-amber-400"
             >
               {link.name}
-              {/* Underline animation */}
-            <motion.span
-              layoutId="underline"
-              className="absolute left-0 bottom-0 h-0.5 bg-purple-500 w-0 group-hover:w-full transition-all duration-300"
-            />
             </Link>
-
-            
-          </motion.li>
+          </li>
         ))}
       </ul>
     </nav>

@@ -1,109 +1,128 @@
-"use client"
+"use client";
 
-
-import { motion, useInView, Variants } from 'framer-motion';
-import { useRef } from 'react';
-import { FiMap, FiUsers, FiMessageSquare } from 'react-icons/fi';
+import { motion, useInView, Variants } from "framer-motion";
+import { useRef } from "react";
+import { FiMap, FiUsers, FiMessageSquare } from "react-icons/fi";
 
 const steps = [
-    {
-        icon: <FiMap className="h-8 w-8" />,
-        title: 'Set your route',
-        description: 'Set your definitive travel line. Pinpoint your start and end destinations to instantly generate the most efficient route for your commute or journey.',
-    },
-    {
-        icon: <FiUsers className="h-8 w-8" />,
-        title: 'Link with relevant commuters',
-        description: 'Discover your link. Our smart system identifies and suggests other verified commuters traveling along your exact line, helping you find the perfect travel companions.',
-    },
-    {
-        icon: <FiMessageSquare className="h-8 w-8" />,
-        title: 'Chat with your link',
-        description: 'Communicate with ease. Once linked, use our secure, built-in chat to coordinate pickup times, share live updates, and connect with your travel partners.',
-    },
+  {
+    number: "01",
+    icon: <FiMap className="h-6 w-6" />,
+    accent: "text-red-400 bg-red-500/10 ring-red-500/25",
+    line: "bg-red-500",
+    title: "Set your route",
+    description:
+      "Pick your boarding and destination stations along with your usual travel time. We map your exact metro path automatically.",
+  },
+  {
+    number: "02",
+    icon: <FiUsers className="h-6 w-6" />,
+    accent: "text-amber-400 bg-amber-500/10 ring-amber-500/25",
+    line: "bg-amber-400",
+    title: "Match with riders",
+    description:
+      "Our overlap algorithm finds verified commuters sharing your stations and schedule, ranked by route compatibility.",
+  },
+  {
+    number: "03",
+    icon: <FiMessageSquare className="h-6 w-6" />,
+    accent: "text-blue-400 bg-blue-500/10 ring-blue-500/25",
+    line: "bg-blue-500",
+    title: "Chat & break the ice",
+    description:
+      "Message in real time with smart AI icebreakers so starting a conversation feels natural, friendly, and never awkward.",
+  },
 ];
 
 const HowItWorks = () => {
-    const titleRef = useRef(null);
-    const isTitleInView = useInView(titleRef, { once: true, margin: "-100px" });
+  const titleRef = useRef(null);
+  const isTitleInView = useInView(titleRef, { once: true, margin: "-80px" });
 
-    const cardsRef = useRef(null);
-    const areCardsInView = useInView(cardsRef, { once: true, margin: "-100px" });
+  const cardsRef = useRef(null);
+  const areCardsInView = useInView(cardsRef, { once: true, margin: "-80px" });
 
-    const containerVariants: Variants = {
-        hidden: {},
-        visible: {
-            transition: {
-                staggerChildren: 0.25,
-            },
-        },
-    };
+  const containerVariants: Variants = {
+    hidden: {},
+    visible: {
+      transition: { staggerChildren: 0.16 },
+    },
+  };
 
-    const cardVariants: Variants = {
-        hidden: { opacity: 0, scale: 0.8, y: 50 },
-        visible: {
-            opacity: 1,
-            scale: 1,
-            y: 0,
-            transition: {
-                type: "spring",
-                stiffness: 70,
-                damping: 15,
-                mass: 1,
-            },
-        },
-    };
+  const cardVariants: Variants = {
+    hidden: { opacity: 0, y: 28 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { type: "spring", stiffness: 100, damping: 18 },
+    },
+  };
 
-    return (
-        // The main ref on the section is no longer needed
-        <section id="how-it-works" className="py-20 sm:py-28">
-            <div className="max-w-7xl mx-auto px-6 lg:px-8">
-                {/* Title section now has its own ref and animation trigger */}
-                <motion.div
-                    ref={titleRef}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={isTitleInView ? { opacity: 1, y: 0 } : {}}
-                    transition={{ duration: 0.5 }}
-                    className="text-center"
+  return (
+    <section id="how-it-works" className="py-24 sm:py-32">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <motion.div
+          ref={titleRef}
+          initial={{ opacity: 0, y: 20 }}
+          animate={isTitleInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.5 }}
+          className="text-center"
+        >
+          <span className="inline-flex items-center gap-2 rounded-full border border-slate-400/20 bg-[#111a2e]/80 px-4 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">
+            Three Easy Stops
+          </span>
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-50 sm:text-4xl lg:text-5xl">
+            How It Works
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
+            Go from solo headphones to good conversation in under two minutes.
+          </p>
+        </motion.div>
+
+        <motion.div
+          ref={cardsRef}
+          variants={containerVariants}
+          initial="hidden"
+          animate={areCardsInView ? "visible" : "hidden"}
+          className="relative mt-16 grid grid-cols-1 gap-6 md:grid-cols-3 lg:gap-8"
+        >
+          {/* Horizontal transit line connecting the 3 stops on desktop */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-[52px] left-[16%] right-[16%] hidden h-[2px] metro-line-accent opacity-35 md:block"
+          />
+
+          {steps.map((step) => (
+            <motion.div
+              key={step.number}
+              variants={cardVariants}
+              className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-400/15 bg-[#111a2e]/80 p-8 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/35 hover:bg-[#152038]"
+            >
+              <div className="mb-6 flex items-center justify-between">
+                <div
+                  className={`inline-flex h-12 w-12 items-center justify-center rounded-xl ring-1 ring-inset ${step.accent}`}
                 >
-                    <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                        How It Works
-                    </h2>
-                    <p className="mt-4 max-w-2xl mx-auto text-lg leading-8 text-gray-400">
-                        A simple, three-step process to elevate your experience.
-                    </p>
-                </motion.div>
+                  {step.icon}
+                </div>
+                <span className="font-mono text-xs font-bold tracking-widest text-slate-500">
+                  STOP {step.number}
+                </span>
+              </div>
 
-                <motion.div
-                    ref={cardsRef}
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate={areCardsInView ? "visible" : "hidden"}
-                    className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-10"
-                >
-                    {steps.map((step, index) => (
-                        <motion.div
-                            key={index}
-                            variants={cardVariants}
-                            className="relative flex flex-col p-8 bg-gray-900/50 rounded-2xl border border-white/10 shadow-lg transition-all duration-300 ease-in-out hover:scale-105 hover:shadow-2xl hover:shadow-purple-500/40"
-                        >
-                            <div className="flex items-center gap-4">
-                                <div className="flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-purple-600/20 text-purple-400 ring-1 ring-inset ring-purple-600/30">
-                                    {step.icon}
-                                </div>
-                                <h3 className="text-xl font-semibold text-white">
-                                    {step.title}
-                                </h3>
-                            </div>
-                            <p className="mt-4 text-base text-gray-400">
-                                {step.description}
-                            </p>
-                        </motion.div>
-                    ))}
-                </motion.div>
-            </div>
-        </section>
-    );
+              <h3 className="text-xl font-bold text-slate-50">{step.title}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">
+                {step.description}
+              </p>
+
+              <div
+                aria-hidden="true"
+                className={`mt-8 h-1 w-10 rounded-full opacity-60 transition-all duration-300 group-hover:w-20 group-hover:opacity-100 ${step.line}`}
+              />
+            </motion.div>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  );
 };
 
 export default HowItWorks;

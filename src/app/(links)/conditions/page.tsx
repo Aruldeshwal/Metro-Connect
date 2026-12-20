@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import React from "react";
+import Navbar from "@/components/landing/Navbar";
+import Footer from "@/components/landing/Footer";
 
 interface SectionProps {
   title: string;
@@ -10,10 +12,10 @@ interface SectionProps {
 
 const Section = ({ title, children }: SectionProps) => (
   <div className="mb-8">
-    <h2 className="text-2xl font-bold text-white mb-4 border-b-2 border-purple-500/30 pb-2">
+    <h2 className="mb-4 border-b border-amber-400/25 pb-2.5 text-xl font-bold text-slate-50 sm:text-2xl">
       {title}
     </h2>
-    <div className="space-y-4 text-gray-300 leading-relaxed">
+    <div className="space-y-4 text-sm leading-relaxed text-slate-300 sm:text-base">
       {children}
     </div>
   </div>
@@ -21,19 +23,29 @@ const Section = ({ title, children }: SectionProps) => (
 
 const TermsAndConditions = () => {
   return (
-    <div className="bg-[#0d0d0d] text-white">
-      <div className="max-w-4xl mx-auto px-6 lg:px-8 py-20 sm:py-28">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+    <div className="relative flex min-h-screen flex-col metro-ambient-bg text-slate-50">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 metro-grid-bg opacity-40"
+      />
+      <Navbar />
+
+      <main className="relative z-10 mx-auto w-full max-w-4xl flex-1 px-5 pt-36 pb-24 sm:px-8">
+        <div className="mb-12 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-slate-400/20 bg-[#111a2e]/80 px-4 py-1 text-xs font-bold uppercase tracking-[0.2em] text-amber-400">
+            Legal
+          </span>
+          <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-50 sm:text-5xl">
             Terms and Conditions
           </h1>
-          <p className="mt-4 text-lg text-gray-400">
+          <p className="mt-3 text-sm text-slate-400">
             Last Updated: August 26, 2025
           </p>
         </div>
 
-        <div className="prose prose-invert max-w-none">
-          <p className="text-lg text-gray-300 mb-8">
+        <div className="metro-panel relative overflow-hidden rounded-3xl p-7 sm:p-10">
+          <div className="absolute inset-x-0 top-0 h-[3px] metro-line-accent" />
+          <p className="mb-8 text-base leading-relaxed text-slate-300">
             {`Welcome to Line-A-Link. These terms and conditions outline the rules and regulations for the use of Line-A-Link's services. By accessing and using our application, you accept and agree to be bound by the terms and provisions of this agreement.`}
           </p>
 
@@ -60,10 +72,10 @@ const TermsAndConditions = () => {
 
           <Section title="4. Privacy">
             <p>
-              {`Our privacy is of paramount importance to us. Our `}
+              {`Your privacy is of paramount importance to us. Our `}
               <Link
                 href="/privacy"
-                className="text-purple-400 hover:underline"
+                className="font-medium text-amber-400 hover:underline"
               >
                 Privacy Policy
               </Link>
@@ -94,7 +106,7 @@ const TermsAndConditions = () => {
               {`If you have any inquiries regarding these Terms and Conditions, please do not hesitate to contact us at `}
               <a
                 href="mailto:aruldeshwal1@gmail.com"
-                className="text-purple-400 hover:underline"
+                className="font-medium text-amber-400 hover:underline"
               >
                 support@linealink.com
               </a>
@@ -102,7 +114,9 @@ const TermsAndConditions = () => {
             </p>
           </Section>
         </div>
-      </div>
+      </main>
+
+      <Footer />
     </div>
   );
 };

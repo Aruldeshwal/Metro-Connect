@@ -4,18 +4,28 @@ import React, { useState, useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { FiUser, FiBriefcase, FiHash, FiLink, FiChevronLeft, FiSave, FiInfo } from "react-icons/fi";
+import {
+  FiUser,
+  FiBriefcase,
+  FiHash,
+  FiLink,
+  FiChevronLeft,
+  FiSave,
+  FiInfo,
+} from "react-icons/fi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast, Toaster } from "sonner";
 import Link from "next/link";
+import AppNavbar from "@/components/shared/AppNavbar";
+import AvatarUploader from "@/components/shared/AvatarUploader";
 
 export default function ProfilePage() {
   const { user, isLoaded } = useUser();
   const router = useRouter();
-  
+
   const [formData, setFormData] = useState({
     name: "",
     bio: "",
@@ -23,13 +33,13 @@ export default function ProfilePage() {
     interests: "",
     social_media_link: "",
     gender: "",
+    profile_picture_url: "" as string,
   });
-  
+
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (isLoaded && user) {
-      // Fetch existing profile data from our DB
       const fetchProfile = async () => {
         try {
           const res = await fetch(`/api/users/${user.id}`);
@@ -39,10 +49,18 @@ export default function ProfilePage() {
               name: data.name || user.fullName || "",
               bio: data.bio || "",
               occupation: data.occupation || "",
-              interests: data.interests ? data.interests.join(", ") : "",
+              interests: Array.isArray(data.interests)
+                ? data.interests.join(", ")
+                : "",
               social_media_link: data.social_media_link || "",
               gender: data.gender || "",
+              profile_picture_url: data.profile_picture_url || "",
             });
+          } else {
+            setFormData((prev) => ({
+              ...prev,
+              name: user.fullName || "",
+            }));
           }
         } catch (err) {
           console.error("Error fetching profile:", err);
@@ -54,7 +72,7 @@ export default function ProfilePage() {
 
   const handleSave = async () => {
     if (!user) return;
-    
+
     setIsSaving(true);
     try {
       const interestsArray = formData.interests
@@ -66,17 +84,27 @@ export default function ProfilePage() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...formData,
+          name: formData.name,
+          bio: formData.bio,
+          occupation: formData.occupation,
+          social_media_link: formData.social_media_link,
+          gender: formData.gender,
           interests: interestsArray,
+          profile_picture_url: formData.profile_picture_url || null,
         }),
       });
 
-      if (!res.ok) throw new Error("Update failed");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Update failed");
+      }
 
       toast.success("Profile updated successfully!");
-      setTimeout(() => router.push("/dashboard"), 1500);
+      setTimeout(() => router.push("/dashboard"), 1200);
     } catch (err) {
-      toast.error("Failed to update profile");
+      toast.error(
+        err instanceof Error ? err.message : "Failed to update profile"
+      );
     } finally {
       setIsSaving(false);
     }
@@ -84,137 +112,169 @@ export default function ProfilePage() {
 
   if (!isLoaded) return null;
 
-  return (
-    <div className="min-h-screen bg-black text-white p-6 md:p-12 relative overflow-hidden">
-      <Toaster position="top-center" />
-      
-      {/* Background Orbs */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-violet-600/10 rounded-full blur-[120px] -z-10" />
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-blue-600/10 rounded-full blur-[100px] -z-10" />
+  const fallbackAvatar =
+    user?.imageUrl ||
+    `https://placehold.co/160x160/f59e0b/0b1120?text=${(user?.fullName || "U").charAt(0)}`;
 
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center justify-between mb-10">
-          <Link href="/dashboard">
-            <button className="flex items-center gap-2 text-zinc-400 hover:text-white transition">
-              <FiChevronLeft />
-              Back to Dashboard
-            </button>
+  return (
+    <div className="relative min-h-screen metro-ambient-bg text-slate-50">
+      <Toaster position="top-center" richColors />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 metro-grid-bg opacity-45"
+      />
+
+      <AppNavbar />
+
+      <main className="relative z-10 mx-auto max-w-2xl px-4 py-8 sm:px-6 md:py-12">
+        <div className="mb-8 flex items-center justify-between gap-4">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 text-sm font-medium text-slate-400 transition-colors hover:text-amber-400"
+          >
+            <FiChevronLeft className="h-4 w-4" />
+            Back to Dashboard
           </Link>
-          <h1 className="text-3xl font-bold bg-linear-to-r from-white to-zinc-500 bg-clip-text text-transparent">
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-50 sm:text-2xl">
             Commuter Identity
           </h1>
         </div>
 
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          className="backdrop-blur-xl bg-white/5 border border-white/10 rounded-3xl p-8 space-y-8"
+          transition={{ duration: 0.4 }}
+          className="metro-panel relative overflow-hidden rounded-3xl p-6 sm:p-8 space-y-8"
         >
-          {/* Header Info */}
-          <div className="flex items-center gap-6 pb-8 border-b border-white/10">
-            <div className="relative">
-              <img 
-                src={user?.imageUrl} 
-                className="w-24 h-24 rounded-2xl border-2 border-violet-500/50 shadow-xl shadow-violet-500/20"
-                alt="Profile"
-              />
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold">{user?.fullName}</h2>
-              <p className="text-zinc-500">{user?.primaryEmailAddress?.emailAddress}</p>
-              <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="absolute inset-x-0 top-0 h-[3px] metro-line-accent" />
+
+          {/* Custom PFP Uploader + Header */}
+          <div className="space-y-5 border-b border-slate-400/15 pb-7">
+            <AvatarUploader
+              currentAvatarUrl={formData.profile_picture_url}
+              fallbackAvatarUrl={fallbackAvatar}
+              onChange={(url) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  profile_picture_url: url || "",
+                }))
+              }
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="min-w-0">
+                <h2 className="truncate text-lg font-bold text-slate-50">
+                  {formData.name || user?.fullName}
+                </h2>
+                <p className="truncate text-xs text-slate-400">
+                  {user?.primaryEmailAddress?.emailAddress}
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
                 Verified Commuter
               </div>
             </div>
           </div>
 
-          <div className="grid gap-6">
+          <div className="grid gap-5">
             {/* Display Name */}
             <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-zinc-400">
-                <FiUser className="text-violet-400" /> Public Name
+              <Label className="flex items-center gap-2 text-sm font-medium text-slate-300">
+                <FiUser className="text-amber-400" /> Public Name
               </Label>
-              <Input 
+              <Input
                 value={formData.name}
-                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
                 placeholder="How others see you..."
-                className="bg-white/5 border-white/10 rounded-xl h-12 focus:ring-violet-500"
+                className="h-12 rounded-xl border-slate-400/20 bg-[#0b1120]/80 px-4 text-slate-50 placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
               />
             </div>
 
             {/* Occupation */}
             <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-zinc-400">
+              <Label className="flex items-center gap-2 text-sm font-medium text-slate-300">
                 <FiBriefcase className="text-blue-400" /> Occupation
               </Label>
-              <Input 
+              <Input
                 value={formData.occupation}
-                onChange={(e) => setFormData({...formData, occupation: e.target.value})}
+                onChange={(e) =>
+                  setFormData({ ...formData, occupation: e.target.value })
+                }
                 placeholder="Software Engineer, Designer, Student..."
-                className="bg-white/5 border-white/10 rounded-xl h-12"
+                className="h-12 rounded-xl border-slate-400/20 bg-[#0b1120]/80 px-4 text-slate-50 placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
               />
             </div>
 
             {/* Bio */}
             <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-zinc-400">
-                <FiInfo className="text-pink-400" /> Bio
+              <Label className="flex items-center gap-2 text-sm font-medium text-slate-300">
+                <FiInfo className="text-orange-400" /> Bio
               </Label>
-              <Textarea 
+              <Textarea
                 value={formData.bio}
-                onChange={(e) => setFormData({...formData, bio: e.target.value})}
+                onChange={(e) =>
+                  setFormData({ ...formData, bio: e.target.value })
+                }
                 placeholder="Tell other commuters a bit about yourself..."
-                className="bg-white/5 border-white/10 rounded-xl min-h-[120px] resize-none pt-4"
+                className="min-h-[120px] resize-none rounded-xl border-slate-400/20 bg-[#0b1120]/80 p-4 text-slate-50 placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
               />
-              <p className="text-[10px] text-zinc-600">This bio is used by our AI to generate icebreakers.</p>
+              <p className="text-xs text-slate-500">
+                Used by our AI to generate personalized conversation starters.
+              </p>
             </div>
 
             {/* Interests */}
             <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-zinc-400">
-                <FiHash className="text-emerald-400" /> Interests (Comma separated)
+              <Label className="flex items-center gap-2 text-sm font-medium text-slate-300">
+                <FiHash className="text-emerald-400" /> Interests (Comma
+                separated)
               </Label>
-              <Input 
+              <Input
                 value={formData.interests}
-                onChange={(e) => setFormData({...formData, interests: e.target.value})}
+                onChange={(e) =>
+                  setFormData({ ...formData, interests: e.target.value })
+                }
                 placeholder="Gaming, Coffee, Tech, Reading..."
-                className="bg-white/5 border-white/10 rounded-xl h-12"
+                className="h-12 rounded-xl border-slate-400/20 bg-[#0b1120]/80 px-4 text-slate-50 placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
               />
             </div>
 
             {/* Social Link */}
             <div className="space-y-2">
-              <Label className="flex items-center gap-2 text-zinc-400">
-                <FiLink className="text-amber-400" /> Social Link (Optional)
+              <Label className="flex items-center gap-2 text-sm font-medium text-slate-300">
+                <FiLink className="text-blue-400" /> Social Link (Optional)
               </Label>
-              <Input 
+              <Input
                 value={formData.social_media_link}
-                onChange={(e) => setFormData({...formData, social_media_link: e.target.value})}
+                onChange={(e) =>
+                  setFormData({ ...formData, social_media_link: e.target.value })
+                }
                 placeholder="LinkedIn or Instagram profile..."
-                className="bg-white/5 border-white/10 rounded-xl h-12"
+                className="h-12 rounded-xl border-slate-400/20 bg-[#0b1120]/80 px-4 text-slate-50 placeholder:text-slate-500 focus-visible:border-amber-400 focus-visible:ring-amber-400/30"
               />
             </div>
           </div>
 
-          <Button 
+          <Button
             onClick={handleSave}
             disabled={isSaving}
-            className="w-full h-14 rounded-2xl bg-linear-to-r from-violet-600 to-blue-600 hover:opacity-90 text-lg font-bold shadow-lg shadow-violet-600/20 transition-all active:scale-[0.98]"
+            className="h-13 w-full rounded-xl metro-cta-gradient text-base font-bold text-[#0b1120] shadow-lg shadow-amber-500/20 transition-all hover:brightness-110 active:scale-[0.99]"
           >
             {isSaving ? (
               <span className="flex items-center gap-2">
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#0b1120]/30 border-t-[#0b1120]" />
                 Syncing Profile...
               </span>
             ) : (
               <span className="flex items-center gap-2">
-                <FiSave /> Save Identity
+                <FiSave className="h-4 w-4" /> Save Identity
               </span>
             )}
           </Button>
         </motion.div>
-      </div>
+      </main>
     </div>
   );
 }

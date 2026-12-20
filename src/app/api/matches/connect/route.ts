@@ -21,6 +21,13 @@ export async function POST(req: Request) {
     const [u1, u2] = [authUserId, targetUserId].sort();
     const [r1, r2] = authUserId === u1 ? [myRouteId, targetRouteId] : [targetRouteId, myRouteId];
 
+    const [r1Data, r2Data] = await Promise.all([
+      prisma.userDailyRoute.findUnique({ where: { id: r1 }, select: { calculated_station_ids_path: true } }),
+      prisma.userDailyRoute.findUnique({ where: { id: r2 }, select: { calculated_station_ids_path: true } }),
+    ]);
+    const path2Set = new Set(r2Data?.calculated_station_ids_path || []);
+    const commonStations = (r1Data?.calculated_station_ids_path || []).filter((id) => path2Set.has(id));
+
     const match = await prisma.match.upsert({
       where: {
         user1_id_user2_id_user_daily_route1_id_user_daily_route2_id: {
@@ -31,15 +38,18 @@ export async function POST(req: Request) {
         }
       },
       update: {
-        status: "pending", // Reset to pending if it was rejected? Or maybe just keep it
+        status: "pending",
         match_score: matchScore,
+        overlapping_stations_count: commonStations.length,
+        common_station_ids_sequence: commonStations,
       },
       create: {
         user1_id: u1,
         user2_id: u2,
         user_daily_route1_id: r1,
         user_daily_route2_id: r2,
-        overlapping_stations_count: 0, // Should ideally be calculated or passed
+        overlapping_stations_count: commonStations.length,
+        common_station_ids_sequence: commonStations,
         match_score: matchScore,
         status: "pending",
       }
